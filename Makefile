@@ -24,7 +24,7 @@ deps: ## Install public dependencies, or SDK_SOURCE=/absolute/path/to/typescript
 	else npm ci --registry="$(NPM_REGISTRY)"; fi
 
 lock: ## Refresh the public npm dependency lockfile
-	npm install --package-lock-only --ignore-scripts --registry="$(NPM_REGISTRY)"
+	npm run lock -- --registry="$(NPM_REGISTRY)"
 
 build: ## Type-check and bundle the plugin, SDK, and runtime dependencies
 	npm run build

@@ -18,7 +18,8 @@
   "exports": "./dist/index.js",
   "scripts": {
     "build": "tsc --noEmit && vite build",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "lock": "node lock.mjs"
   },
   "dependencies": {
     "ajv": "8.20.0",

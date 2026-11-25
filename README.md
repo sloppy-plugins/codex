@@ -251,7 +251,8 @@ Replace `RUN_ID` and `VERSION`, configure the trusted publisher, and rerun only
 the npm job. It skips a bootstrap upload only when its SHA-512 integrity matches
 the saved artifact exactly; it refuses an existing version with different contents.
 A later version exercises the first actual OIDC upload. Dependencies install from
-`package-lock.json` with `npm ci`; `make lock` explicitly refreshes that lockfile.
+`package-lock.json` with `npm ci`; `make lock` refreshes that lockfile in a temporary directory so existing
+`node_modules` cannot hide optional dependencies for other platforms.
 `SDK_SOURCE` remains an optional local source override.
 
 For subsequent releases, choose one version-bump command:
