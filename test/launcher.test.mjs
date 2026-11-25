@@ -5,6 +5,7 @@ import { chmod, cp, mkdtemp, writeFile, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import { startBackend } from '../dist/index.js';
 
 async function fixture(t) {
   const directory = await mkdtemp(join(tmpdir(), 'sloppy-codex-launch-'));
@@ -96,7 +97,7 @@ if(args.includes('app-server')) {
 );
 test(
   'native startup failures remain actionable without helper banners',
-  { timeout: 10_000 },
+  { skip: process.platform === 'win32', timeout: 10_000 },
   async (t) => {
     const { directory, bundle, env } = await fixture(t),
       binary = join(directory, 'bad-codex');
@@ -111,6 +112,19 @@ test(
     assert.doesNotMatch(result.stderr, /codex app-server \(WebSockets\)|at .*\.mjs:/);
   },
 );
+test('backend startup failures preserve their exit code and error on every platform', async (t) => {
+  const backend = startBackend(process.execPath, [
+    '--eval',
+    'console.error("codex app-server (WebSockets)\\nError: invalid configuration fixture"); process.exit(23);',
+    '--',
+  ]);
+  t.after(() => {
+    if (backend.child.exitCode === null && backend.child.signalCode === null) {
+      backend.child.kill('SIGKILL');
+    }
+  });
+  await assert.rejects(backend.ready, /exit 23.*invalid configuration fixture/);
+});
 test(
   'missing native executable produces a useful startup error and exits',
   { timeout: 10_000 },

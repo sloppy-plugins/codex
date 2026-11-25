@@ -217,3 +217,60 @@ plugin manifest and source. The catalogue embeds the full manifest and commit.
 
 The `enable`, `disable`, and `run` targets select this checkout's exact plugin
 version, including when multiple versions are installed.
+
+## CI and releases
+
+GitHub Actions runs `make deps check pack` on Linux, macOS, and Windows for
+pushes to `main`, pull requests, and manual dispatch. Node.js 22, 24, and 26 are covered.
+The checks are standalone; Sloppy's service and native agent binaries are optional
+integration-test inputs. Release tooling requires Python 3.11+ and an authenticated
+GitHub CLI in addition to the build requirements above.
+
+A published stable GitHub Release triggers `.github/workflows/release.yml`.
+Its `vX.Y.Z` tag must match `plugin.json` and `package.json` and `package-lock.json`. The build job
+checks, tests, and saves the artifacts. Separate jobs publish those exact artifacts
+and attach the npm tarball to the GitHub Release. Prereleases do not publish.
+
+Create a GitHub environment named `npm` in `sloppy-plugins/codex`. In the npm
+settings for `@sloppy-plugins/codex`, configure a
+[trusted publisher](https://docs.npmjs.com/trusted-publishers/) with owner
+`sloppy-plugins`, repository `codex`, workflow filename `release.yml`, and
+environment `npm`. Allow direct `npm publish` for the workflow. The repository
+must be public for npm provenance. No npm token secret is needed.
+
+npm requires an initial manual publication before its trusted publisher can be
+configured. For the first release, download the `npm-package` artifact produced
+by the release build and publish that exact tarball:
+
+```sh
+gh run download RUN_ID --repo sloppy-plugins/codex --name npm-package --dir ./build/bootstrap
+npm publish ./build/bootstrap/sloppy-plugins-codex-VERSION.tgz --access public --registry=https://registry.npmjs.org/
+```
+
+Replace `RUN_ID` and `VERSION`, configure the trusted publisher, and rerun only
+the npm job. It skips a bootstrap upload only when its SHA-512 integrity matches
+the saved artifact exactly; it refuses an existing version with different contents.
+A later version exercises the first actual OIDC upload. Dependencies install from
+`package-lock.json` with `npm ci`; `make lock` explicitly refreshes that lockfile.
+`SDK_SOURCE` remains an optional local source override.
+
+For subsequent releases, choose one version-bump command:
+
+```sh
+make version-bump                 # Increase the patch version
+make version-bump BUMP=minor      # Or a minor version
+make version-bump BUMP=major      # Or a major version
+make version-bump VERSION=1.2.3   # Or an explicit greater stable version
+# Review, commit, and push to github.com/sloppy-plugins/codex.
+make github-release-dry-run      # Check, package, and preview locally
+make github-release              # Create the stable GitHub Release
+```
+
+The bump keeps the plugin manifest and package metadata aligned without creating
+a commit or tag. The first release can use the current version without a bump.
+`github-release` requires a clean checkout, verifies the exact local commit is
+available in the canonical GitHub repository, and rejects an existing tag that
+points elsewhere. No registry upload happens during dependency setup, checks,
+packaging, version bumps, or the release preview. If publication fails, rerun only
+the failed job. Published package versions are immutable; different contents
+require a version bump.

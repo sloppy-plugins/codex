@@ -1,21 +1,30 @@
 .DEFAULT_GOAL := help
 SHELL := /bin/sh
 SLOPPY ?= sloppy
+PYTHON ?= python3
 NPM_REGISTRY ?= https://registry.npmjs.org/
 ARGS ?=
 SDK_SOURCE ?=
 PLUGIN_VERSION := $(shell node -p 'JSON.parse(require("node:fs").readFileSync("plugin.json", "utf8")).plugin.version')
+BUMP ?= patch
+VERSION ?=
+export BUMP VERSION
 -include local.mk
 export pnpm_config_registry := $(NPM_REGISTRY)
 export npm_config_registry := $(NPM_REGISTRY)
 
-.PHONY: help deps build package pack publish install enable disable run test lint format format-check check clean
+.PHONY: help lock test-release deps build package pack publish install enable disable run test lint format format-check check clean
 
 help: ## List available targets
 	@awk 'BEGIN {FS = ":.*## "} /^[a-z0-9-]+:.*## / {printf "  %-20s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 deps: ## Install public dependencies, or SDK_SOURCE=/absolute/path/to/typescript-sdk
-	npm install --no-save --package-lock=false --workspaces=false --registry="$(NPM_REGISTRY)" $(if $(SDK_SOURCE),"$(SDK_SOURCE)")
+	if [ -n "$(SDK_SOURCE)" ]; then \
+	  npm install --no-save --package-lock=false --workspaces=false --registry="$(NPM_REGISTRY)" "$(SDK_SOURCE)"; \
+	else npm ci --registry="$(NPM_REGISTRY)"; fi
+
+lock: ## Refresh the public npm dependency lockfile
+	npm install --package-lock-only --ignore-scripts --registry="$(NPM_REGISTRY)"
 
 build: ## Type-check and bundle the plugin, SDK, and runtime dependencies
 	npm run build
@@ -53,7 +62,21 @@ format: ## Format this example's source and documentation
 format-check: ## Check formatting without changing files
 	npm exec -- prettier --check .
 
-check: lint format-check test ## Run all plugin checks
+check: lint format-check test test-release ## Run all plugin checks
 
 clean: ## Remove generated output while preserving dependencies
 	node package.mjs clean
+
+test-release: ## Test versioning and publishing without uploads
+	"$(PYTHON)" -W error -m unittest discover -s tests -v
+
+.PHONY: version-bump github-release github-release-dry-run
+
+version-bump: ## Bump plugin and package versions together (BUMP=patch|minor|major or VERSION=X.Y.Z)
+	"$(PYTHON)" release.py bump --part "$$BUMP" $${VERSION:+--version "$$VERSION"}
+
+github-release: check pack ## Create a stable GitHub Release and trigger publishing
+	"$(PYTHON)" release.py github
+
+github-release-dry-run: check pack ## Validate and preview the GitHub Release command
+	"$(PYTHON)" release.py github --dry-run
