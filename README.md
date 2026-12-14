@@ -200,7 +200,7 @@ and [Codex CLI](https://learn.chatgpt.com/docs/cli/reference).
 The app-server transport is experimental, so the checked Codex version is
 explicit and newer wire shapes are preserved for native handling.
 
-Author: Marat Abdullin <ma@xrlt.net>.
+Author: Marat Abdullin <sloppy@xslc.org>.
 
 ## Install with Sloppy Plugins Management
 

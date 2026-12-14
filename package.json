@@ -42,7 +42,7 @@
     "minimatch": "11.0.10",
     "cross-spawn": "7.1.1"
   },
-  "author": "Marat Abdullin <ma@xrlt.net>",
+  "author": "Marat Abdullin <sloppy@xslc.org>",
   "description": "Mirrors native Codex approvals, questions, and MCP elicitation in Sloppy.",
   "repository": {
     "type": "git",
