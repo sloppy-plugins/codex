@@ -4,7 +4,7 @@
   "plugin": {
     "id": "codex",
     "name": "OpenAI Codex",
-    "version": "0.1.4",
+    "version": "0.1.5",
     "description": "Mirrors native Codex approvals, questions, and MCP elicitation without replacing its terminal UI.",
     "layouts": {
       "approval": {
